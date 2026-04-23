@@ -97,6 +97,26 @@ def as_dict(value):
     return {"value": value}
 
 
+def normalize_menu_item(item):
+    if item is None:
+        return {}
+    if not isinstance(item, dict):
+        item = {"name": str(item)}
+    normalized = dict(item)
+    for key in ("name", "category", "description", "raw", "monthly_sales_text"):
+        if key in normalized and normalized[key] is not None:
+            normalized[key] = str(normalized[key]).strip()
+    for key in ("current_price", "price", "original_price"):
+        normalized[key] = as_float(normalized.get(key))
+    if normalized.get("current_price") is None and normalized.get("price") is not None:
+        normalized["current_price"] = normalized["price"]
+    if normalized.get("price") is None and normalized.get("current_price") is not None:
+        normalized["price"] = normalized["current_price"]
+    normalized["monthly_sales_count"] = as_int(normalized.get("monthly_sales_count"))
+    normalized["is_signature"] = as_bool(normalized.get("is_signature"))
+    return normalized
+
+
 def make_record_id(record: dict) -> str:
     stable = record.get("platform_shop_id") or record.get("fingerprint")
     if stable:
@@ -123,6 +143,7 @@ def normalize(record: dict | None, existing: dict | None = None) -> dict:
     for field in OBJECT_FIELDS:
         merged[field] = as_dict(merged.get(field))
     merged["schema_version"] = merged.get("schema_version") or 1
+    merged["menu_items"] = [normalize_menu_item(item) for item in merged.get("menu_items", [])]
     merged["is_deleted"] = as_bool(merged.get("is_deleted"))
     merged["captured_at"] = merged.get("captured_at") or now_iso()
     merged["last_seen_at"] = merged.get("last_seen_at") or merged["captured_at"]

@@ -41,17 +41,22 @@
     .head { padding: 18px 20px; border-bottom: 1px solid var(--line); }
     .title { margin: 0; font-size: 22px; font-weight: 800; }
     .sub { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
-    .toolbar, .stats, .core-grid, .overview-grid { display: grid; gap: 12px; }
+    .toolbar { display: grid; gap: 12px; }
     .toolbar { grid-template-columns: 1fr 1fr; margin-top: 14px; }
-    .stats { grid-template-columns: repeat(3,1fr); padding: 0 20px 16px; border-bottom: 1px solid var(--line); }
-    .stat, .overview-card {
+    .stats { display: flex; gap: 8px; padding: 0 20px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    .stat-badge, .mini-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       background: #f7f2eb;
       border: 1px solid #eadfce;
-      border-radius: 16px;
-      padding: 14px;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
     }
-    .stat span, .kicker { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
-    .stat strong { font-size: 18px; }
+    .stat-badge strong { color: var(--ink); font-size: 13px; }
     button, input, textarea { font: inherit; }
     button { border: 0; border-radius: 12px; padding: 11px 14px; cursor: pointer; }
     .primary { background: var(--accent); color: #fff; }
@@ -74,15 +79,21 @@
     .status { min-height: 18px; margin-top: 8px; }
     .section { margin-bottom: 24px; }
     .section h2 { margin: 0 0 14px; font-size: 16px; }
-    .core-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
-    .overview-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .shop-detail-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .shop-summary {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 0 0 14px;
+    }
     .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
     label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-    .overview-card strong { display: block; font-size: 15px; line-height: 1.5; }
-    .overview-card.warn { background: #fff7e8; border-color: #efd8a7; }
-    .overview-card.good { background: #edf7f5; border-color: #cde6e1; }
-    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .pill { padding: 6px 10px; border-radius: 999px; background: #f0e4d6; color: var(--ink); font-size: 12px; }
+    .shop-inline-note {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: -4px;
+      margin-bottom: 12px;
+    }
     .menu-tools { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
     .menu-tools input { max-width: 320px; }
     .menu-wrap {
@@ -100,11 +111,47 @@
     .old-price { color: var(--muted); text-decoration: line-through; }
     .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #fff1ea; color: var(--accent); font-size: 12px; }
     .hint { color: var(--warn); font-size: 12px; margin-top: 8px; }
-    .raw-editor { min-height: 180px; font-family: Consolas, monospace; font-size: 12px; }
+    .card-top, .card-bottom { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .card-bottom { margin-top: 10px; flex-wrap: wrap; }
+    .icon-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: #f3ebde;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .icon-badge.good { background: #edf7f5; color: var(--accent2); }
+    .icon-badge.warn { background: #fff7e8; color: var(--warn); }
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(33, 24, 18, .32);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 20;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      width: min(760px, 100%);
+      background: var(--paper);
+      border: 1px solid rgba(216,207,194,.88);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .modal-head, .modal-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .modal-actions { margin-top: 8px; flex-wrap: wrap; }
+    .modal-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0,1fr)); margin: 18px 0 12px; }
     @media (max-width: 1180px) {
       .app { grid-template-columns: 1fr; }
       .sidebar, .content { min-height: auto; }
-      .stats, .core-grid, .overview-grid { grid-template-columns: 1fr; }
+      .toolbar, .shop-detail-grid, .modal-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -115,15 +162,15 @@
         <h1 class="title">外卖商家后台</h1>
         <p class="sub">当前以商家地址、菜品、价格、销量浏览为主</p>
         <div class="toolbar">
-          <button class="primary" id="importBtn">导入 JSONL</button>
-          <button class="secondary" id="createBtn">新建店铺</button>
+          <button class="primary" id="createBtn">新建店铺</button>
+          <button class="secondary" id="importBtn">导入 JSONL</button>
         </div>
       </div>
       <div class="search"><input id="searchInput" placeholder="按店名、平台、地址搜索"></div>
       <div class="stats">
-        <div class="stat"><span>总店铺</span><strong id="totalCount">0</strong></div>
-        <div class="stat"><span>菜单项</span><strong id="menuCount">0</strong></div>
-        <div class="stat"><span>有地址</span><strong id="addressCount">0</strong></div>
+        <div class="stat-badge">店铺 <strong id="totalCount">0</strong></div>
+        <div class="stat-badge">菜品 <strong id="menuCount">0</strong></div>
+        <div class="stat-badge">有地址 <strong id="addressCount">0</strong></div>
       </div>
       <div class="list" id="shopList"></div>
     </aside>
@@ -131,7 +178,7 @@
     <main class="panel content">
       <div class="head">
         <h1 class="title" id="detailTitle">未选择店铺</h1>
-        <p class="sub">核心字段已精简，菜品列表支持滚动浏览</p>
+        <p class="sub">店铺详情可直接编辑，菜品通过弹窗维护</p>
         <div class="actions">
           <button class="primary" id="saveBtn">保存修改</button>
           <button class="danger" id="deleteBtn">删除店铺</button>
@@ -142,51 +189,27 @@
 
       <div class="body">
         <div class="section">
-          <h2>商家概览</h2>
-          <div class="overview-grid">
-            <div class="overview-card" id="overviewAddressCard">
-              <span class="kicker">地址</span>
-              <strong id="overviewAddress">未采集</strong>
-              <div class="tiny" id="overviewAddressHint"></div>
-            </div>
-            <div class="overview-card good">
-              <span class="kicker">营业时间</span>
-              <strong id="overviewHours">未采集</strong>
-              <div class="tiny">优先展示店铺营业信息</div>
-            </div>
-            <div class="overview-card">
-              <span class="kicker">商家整体月售</span>
-              <strong id="overviewSales">未采集</strong>
-              <div class="tiny" id="overviewDelivery"></div>
-            </div>
-            <div class="overview-card">
-              <span class="kicker">菜品数量</span>
-              <strong id="overviewMenuCount">0</strong>
-              <div class="tiny" id="overviewPriceRange">暂无价格信息</div>
-            </div>
+          <h2>店铺详情</h2>
+          <div class="shop-summary" id="shopSummaryBar"></div>
+          <div class="shop-inline-note">详情区直接编辑，保存后生效。</div>
+          <div class="shop-detail-grid">
+            <div class="field"><label>店铺名称</label><input id="shop_name" placeholder="手动输入店铺名称"></div>
+            <div class="field"><label>平台</label><input id="platform" placeholder="默认 manual"></div>
+            <div class="field"><label>地址</label><input id="address" placeholder="选填"></div>
+            <div class="field"><label>详细地址</label><input id="address_detail" placeholder="选填"></div>
+            <div class="field"><label>营业时间</label><input id="business_hours" placeholder="如 09:00-21:00"></div>
+            <div class="field"><label>月售</label><input id="monthly_sales_text" placeholder="如 月售 999+"></div>
+            <div class="field"><label>配送时长</label><input id="delivery_time_text" placeholder="如 30分钟"></div>
+            <div class="field"><label>人均</label><input id="avg_price" placeholder="选填，如 18"></div>
           </div>
         </div>
 
         <div class="section">
-          <h2>核心字段</h2>
-          <div class="core-grid">
-            <div class="field"><label>shop_name</label><input id="shop_name"></div>
-            <div class="field"><label>platform</label><input id="platform"></div>
-            <div class="field"><label>address</label><input id="address"></div>
-            <div class="field"><label>address_detail</label><input id="address_detail"></div>
-            <div class="field"><label>business_hours</label><input id="business_hours"></div>
-            <div class="field"><label>monthly_sales_text</label><input id="monthly_sales_text"></div>
-            <div class="field"><label>avg_price</label><input id="avg_price"></div>
-            <div class="field"><label>delivery_time_text</label><input id="delivery_time_text"></div>
-          </div>
-          <div class="field"><label>notice / 公告</label><textarea id="notice"></textarea></div>
-          <div class="field"><label>categories（逗号分隔）</label><input id="categoriesInput"></div>
-          <div class="field"><label>signature_dishes（逗号分隔）</label><input id="signatureInput"></div>
-          <div class="tiny">record_id: <span id="recordIdText">-</span></div>
-        </div>
-        <div class="section">
           <h2>菜品列表</h2>
           <div class="menu-tools">
+            <button class="primary" id="addMenuItemBtn">新增菜品</button>
+            <button class="ghost" id="updateMenuItemBtn">编辑选中</button>
+            <button class="danger" id="removeMenuItemBtn">删除选中</button>
             <input id="menuSearchInput" placeholder="筛选菜品名、分类、销量">
             <div class="tiny" id="menuSummary">暂无菜品</div>
           </div>
@@ -211,22 +234,46 @@
           <div class="hint" id="menuHint"></div>
         </div>
 
-        <div class="section">
-          <h2>菜品 JSON</h2>
-          <textarea id="menuItemsEditor" class="raw-editor"></textarea>
-          <div class="tiny">需要手动改菜品时，直接编辑这里的 `menu_items` JSON，保存即可。</div>
-        </div>
       </div>
     </main>
   </div>
 
+  <div class="modal" id="menuModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="menuModalTitle" style="margin:0;font-size:18px;">新增菜品</h2>
+          <div class="tiny">填写后会直接写入当前店铺的菜品列表。</div>
+        </div>
+        <button class="ghost" id="closeMenuModalBtn">关闭</button>
+      </div>
+      <div class="modal-grid">
+        <div class="field"><label>菜品名称</label><input id="menuItemName" placeholder="手动输入菜品名称"></div>
+        <div class="field"><label>分类</label><input id="menuItemCategory" placeholder="如：主食、小吃"></div>
+        <div class="field"><label>现价</label><input id="menuItemCurrentPrice" placeholder="如：18.8"></div>
+        <div class="field"><label>原价</label><input id="menuItemOriginalPrice" placeholder="选填"></div>
+        <div class="field"><label>销量文案</label><input id="menuItemSales" placeholder="如：月售 120"></div>
+        <div class="field"><label>描述</label><input id="menuItemDescription" placeholder="选填"></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);text-transform:none;letter-spacing:0;">
+        <input type="checkbox" id="menuItemSignature" style="width:auto;">
+        设为招牌
+      </label>
+      <div class="modal-actions">
+        <button class="primary" id="saveMenuItemBtn">确认保存</button>
+        <button class="secondary" id="clearMenuItemBtn">清空</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const state = { items: [], currentId: null, currentItem: null, menuQuery: "" };
-    const scalarFields = ["shop_name", "platform", "address", "address_detail", "business_hours", "monthly_sales_text", "avg_price", "delivery_time_text", "notice"];
+    const state = { items: [], currentId: null, currentItem: null, menuQuery: "", selectedMenuIndex: null, menuMode: "create" };
+    const scalarFields = ["shop_name", "platform", "address", "address_detail", "business_hours", "monthly_sales_text", "delivery_time_text", "avg_price"];
     const statusBar = document.getElementById("statusBar");
     const searchInput = document.getElementById("searchInput");
     const menuSearchInput = document.getElementById("menuSearchInput");
     const shopList = document.getElementById("shopList");
+    const menuModal = document.getElementById("menuModal");
 
     function setStatus(text, error = false) {
       statusBar.textContent = text || "";
@@ -240,17 +287,6 @@
       const data = await res.json();
       if (!res.ok || data.ok === false) throw new Error(data.error || `请求失败: ${res.status}`);
       return data;
-    }
-
-    function pretty(value, fallback) {
-      return JSON.stringify(value ?? fallback, null, 2);
-    }
-
-    function parseJson(text, fallback, name) {
-      const value = text.trim();
-      if (!value) return fallback;
-      try { return JSON.parse(value); }
-      catch { throw new Error(`${name} 不是合法 JSON`); }
     }
 
     function clone(value) {
@@ -282,52 +318,126 @@
       return value === null || value === undefined || value === "" ? "-" : `¥${value}`;
     }
 
-    function listToInput(value) {
-      return Array.isArray(value) ? value.join(", ") : "";
+    function toNumberOrNull(value, label) {
+      const text = String(value ?? "").trim();
+      if (!text) return null;
+      const num = Number(text);
+      if (Number.isNaN(num)) throw new Error(`${label} 需要是数字`);
+      return num;
     }
 
-    function inputToList(value) {
-      return value.split(",").map(x => x.trim()).filter(Boolean);
+    function normalizeMenuItem(item) {
+      const normalized = { ...(item || {}) };
+      normalized.name = String(normalized.name || "").trim();
+      normalized.category = String(normalized.category || "").trim();
+      normalized.description = String(normalized.description || "").trim();
+      normalized.monthly_sales_text = String(normalized.monthly_sales_text || "").trim();
+      normalized.current_price = toNumberOrNull(normalized.current_price, "菜品现价");
+      normalized.original_price = toNumberOrNull(normalized.original_price, "菜品原价");
+      normalized.price = normalized.current_price;
+      normalized.is_signature = Boolean(normalized.is_signature);
+      return normalized;
+    }
+
+    function syncMenuEditor(menuItems) {
+      if (state.currentItem) state.currentItem.menu_items = clone(menuItems);
+    }
+
+    function readMenuItemsFromEditor() {
+      return Array.isArray(state.currentItem?.menu_items) ? state.currentItem.menu_items.map(normalizeMenuItem) : [];
+    }
+
+    function currentMenuItems() {
+      const menuItems = readMenuItemsFromEditor();
+      if (state.currentItem) state.currentItem.menu_items = clone(menuItems);
+      return menuItems;
+    }
+
+    function menuDraftFromInputs() {
+      const name = document.getElementById("menuItemName").value.trim();
+      if (!name) throw new Error("请先输入菜品名称");
+      return normalizeMenuItem({
+        name,
+        category: document.getElementById("menuItemCategory").value.trim(),
+        current_price: document.getElementById("menuItemCurrentPrice").value,
+        original_price: document.getElementById("menuItemOriginalPrice").value,
+        monthly_sales_text: document.getElementById("menuItemSales").value.trim(),
+        description: document.getElementById("menuItemDescription").value.trim(),
+        is_signature: document.getElementById("menuItemSignature").checked,
+      });
+    }
+
+    function clearMenuDraft() {
+      document.getElementById("menuItemName").value = "";
+      document.getElementById("menuItemCategory").value = "";
+      document.getElementById("menuItemCurrentPrice").value = "";
+      document.getElementById("menuItemOriginalPrice").value = "";
+      document.getElementById("menuItemSales").value = "";
+      document.getElementById("menuItemDescription").value = "";
+      document.getElementById("menuItemSignature").checked = false;
+      state.selectedMenuIndex = null;
+    }
+
+    function fillMenuDraft(item, index) {
+      document.getElementById("menuItemName").value = item?.name || "";
+      document.getElementById("menuItemCategory").value = item?.category || "";
+      document.getElementById("menuItemCurrentPrice").value = item?.current_price ?? item?.price ?? "";
+      document.getElementById("menuItemOriginalPrice").value = item?.original_price ?? "";
+      document.getElementById("menuItemSales").value = item?.monthly_sales_text || "";
+      document.getElementById("menuItemDescription").value = item?.description || "";
+      document.getElementById("menuItemSignature").checked = Boolean(item?.is_signature);
+      state.selectedMenuIndex = typeof index === "number" ? index : null;
+    }
+
+    function openMenuModal(mode) {
+      state.menuMode = mode;
+      document.getElementById("menuModalTitle").textContent = mode === "edit" ? "编辑菜品" : "新增菜品";
+      menuModal.classList.add("open");
+    }
+
+    function closeMenuModal() {
+      menuModal.classList.remove("open");
+    }
+
+    function commitMenuItems(menuItems, message) {
+      if (state.currentItem) {
+        state.currentItem.menu_items = clone(menuItems);
+        fillShopSummary(state.currentItem);
+      }
+      renderMenuTable(menuItems);
+      setStatus(message);
     }
 
     function payloadFromForm() {
       if (!state.currentItem) throw new Error("请先选择店铺");
       const payload = clone(state.currentItem);
       for (const field of scalarFields) payload[field] = document.getElementById(field).value.trim();
-      payload.categories = inputToList(document.getElementById("categoriesInput").value);
-      payload.signature_dishes = inputToList(document.getElementById("signatureInput").value);
-      payload.menu_items = parseJson(document.getElementById("menuItemsEditor").value, [], "menu_items");
+      payload.menu_items = currentMenuItems();
       return payload;
     }
 
-    function fillOverview(item) {
+    function fillShopSummary(item) {
       const address = addressDisplay(item);
-      const hasAddress = address !== "未采集到地址";
-      document.getElementById("overviewAddress").textContent = address;
-      document.getElementById("overviewAddressHint").textContent = hasAddress
-        ? (item.address_detail || "地址字段已可直接维护")
-        : "当前这批采集数据里 address 基本为空，后续需要从商家详情页继续补抓。";
-      document.getElementById("overviewAddressCard").className = hasAddress ? "overview-card good" : "overview-card warn";
-      document.getElementById("overviewHours").textContent = item.business_hours || "未采集";
-      document.getElementById("overviewSales").textContent = item.monthly_sales_text || "未采集";
-      document.getElementById("overviewDelivery").textContent = `${item.delivery_time_text || "暂无配送时长"}${item.avg_price ? ` · 客单 ¥${item.avg_price}` : ""}`;
       const menuItems = Array.isArray(item.menu_items) ? item.menu_items : [];
       const prices = menuItems.map(menuPrice).filter(v => v !== null).map(Number);
-      document.getElementById("overviewMenuCount").textContent = String(menuItems.length);
-      document.getElementById("overviewPriceRange").textContent = prices.length
-        ? `价格区间 ¥${Math.min(...prices)} - ¥${Math.max(...prices)}`
-        : "暂无价格信息";
+      const summary = [
+        `地址 ${address}`,
+        `营业 ${item.business_hours || "未采集"}`,
+        `月售 ${item.monthly_sales_text || "未采集"}`,
+        `配送 ${item.delivery_time_text || "未采集"}`,
+        `菜品 ${menuItems.length}`,
+        prices.length ? `价格 ¥${Math.min(...prices)} - ¥${Math.max(...prices)}` : "价格 暂无",
+      ];
+      document.getElementById("shopSummaryBar").innerHTML = summary.map(text => `<span class="mini-badge">${text}</span>`).join("");
     }
 
     function fillForm(item) {
       state.currentItem = clone(item);
       document.getElementById("detailTitle").textContent = item.shop_name || "未命名店铺";
-      document.getElementById("recordIdText").textContent = item.record_id || "-";
       for (const field of scalarFields) document.getElementById(field).value = item[field] ?? "";
-      document.getElementById("categoriesInput").value = listToInput(item.categories);
-      document.getElementById("signatureInput").value = listToInput(item.signature_dishes);
-      document.getElementById("menuItemsEditor").value = pretty(item.menu_items, []);
-      fillOverview(item);
+      syncMenuEditor(item.menu_items || []);
+      clearMenuDraft();
+      fillShopSummary(item);
       renderMenuTable(item.menu_items || []);
     }
 
@@ -338,13 +448,19 @@
       document.getElementById("addressCount").textContent = state.items.filter(x => x.address && String(x.address).trim()).length;
       for (const item of state.items) {
         const card = document.createElement("div");
+        const hasAddress = Boolean(item.address && String(item.address).trim());
         card.className = `card ${item.id === state.currentId ? "active" : ""}`;
         card.innerHTML = `
-          <h3>${item.shop_name || "未命名店铺"}</h3>
-          <div class="meta">${item.platform || "unknown"} · ${item.record_id || "-"}</div>
-          <div class="meta">${item.address || "地址未采集"}</div>
-          <div class="meta">月售 ${item.monthly_sales_text || "未采集"} · 营业 ${item.business_hours || "未采集"}</div>
-          <div class="meta">菜单 ${item.menu_item_count || 0} · 招牌 ${item.signature_dish_count || 0}</div>`;
+          <div class="card-top">
+            <h3>${item.shop_name || "未命名店铺"}</h3>
+            <span class="icon-badge ${hasAddress ? "good" : "warn"}" title="${hasAddress ? "已填写地址" : "缺少地址"}">${hasAddress ? "址" : "!"}</span>
+          </div>
+          <div class="meta">${item.platform || "unknown"} · ${item.address || "未填写地址"}</div>
+          <div class="card-bottom">
+            <span class="mini-badge">月售 ${item.monthly_sales_text || "未采集"}</span>
+            <span class="mini-badge">营业 ${item.business_hours || "未采集"}</span>
+            <span class="mini-badge">菜品 ${item.menu_item_count || 0}</span>
+          </div>`;
         card.addEventListener("click", () => loadDetail(item.id));
         shopList.appendChild(card);
       }
@@ -374,6 +490,8 @@
       }
       filtered.forEach((item, index) => {
         const tr = document.createElement("tr");
+        const originalIndex = items.indexOf(item);
+        if (originalIndex === state.selectedMenuIndex) tr.style.background = "#fff5ef";
         tr.innerHTML = `
           <td>${index + 1}</td>
           <td>${item.category || "-"}</td>
@@ -385,8 +503,44 @@
           <td class="old-price">${formatMoney(item.original_price)}</td>
           <td>${menuSales(item)}</td>
           <td>${item.is_signature ? '<span class="badge">招牌</span>' : '-'}</td>`;
+        tr.style.cursor = "pointer";
+        tr.addEventListener("click", () => {
+          fillMenuDraft(item, originalIndex);
+          openMenuModal("edit");
+        });
         body.appendChild(tr);
       });
+    }
+
+    function addMenuItem() {
+      const menuItems = currentMenuItems();
+      menuItems.push(menuDraftFromInputs());
+      fillMenuDraft(menuItems[menuItems.length - 1], menuItems.length - 1);
+      commitMenuItems(menuItems, "已加入手动录入菜品");
+      closeMenuModal();
+    }
+
+    function updateMenuItem() {
+      if (state.selectedMenuIndex === null) throw new Error("请先从列表中选中一个菜品");
+      const menuItems = currentMenuItems();
+      if (!menuItems[state.selectedMenuIndex]) throw new Error("选中的菜品不存在");
+      menuItems[state.selectedMenuIndex] = menuDraftFromInputs();
+      commitMenuItems(menuItems, "已更新选中菜品");
+      closeMenuModal();
+    }
+
+    function removeMenuItem() {
+      if (state.selectedMenuIndex === null) throw new Error("请先从列表中选中一个菜品");
+      const menuItems = currentMenuItems();
+      if (!menuItems[state.selectedMenuIndex]) throw new Error("选中的菜品不存在");
+      menuItems.splice(state.selectedMenuIndex, 1);
+      clearMenuDraft();
+      commitMenuItems(menuItems, "已删除选中菜品");
+    }
+
+    function saveMenuModal() {
+      if (state.menuMode === "edit") updateMenuItem();
+      else addMenuItem();
     }
 
     async function loadList(query = "") {
@@ -442,12 +596,41 @@
     document.getElementById("saveBtn").addEventListener("click", () => saveShop().catch(e => setStatus(e.message, true)));
     document.getElementById("deleteBtn").addEventListener("click", () => deleteShop().catch(e => setStatus(e.message, true)));
     document.getElementById("importBtn").addEventListener("click", () => importJsonl().catch(e => setStatus(e.message, true)));
+    document.getElementById("addMenuItemBtn").addEventListener("click", () => {
+      try {
+        clearMenuDraft();
+        openMenuModal("create");
+      } catch (e) { setStatus(e.message, true); }
+    });
+    document.getElementById("updateMenuItemBtn").addEventListener("click", () => {
+      try {
+        if (state.selectedMenuIndex === null) throw new Error("请先点击表格中的菜品");
+        openMenuModal("edit");
+      } catch (e) { setStatus(e.message, true); }
+    });
+    document.getElementById("removeMenuItemBtn").addEventListener("click", () => {
+      try { removeMenuItem(); } catch (e) { setStatus(e.message, true); }
+    });
+    document.getElementById("clearMenuItemBtn").addEventListener("click", () => {
+      clearMenuDraft();
+      setStatus("已清空菜品编辑框");
+    });
+    document.getElementById("saveMenuItemBtn").addEventListener("click", () => {
+      try { saveMenuModal(); } catch (e) { setStatus(e.message, true); }
+    });
+    document.getElementById("closeMenuModalBtn").addEventListener("click", closeMenuModal);
+    menuModal.addEventListener("click", event => {
+      if (event.target === menuModal) closeMenuModal();
+    });
     searchInput.addEventListener("input", () => loadList(searchInput.value.trim()).catch(e => setStatus(e.message, true)));
     menuSearchInput.addEventListener("input", event => {
       state.menuQuery = event.target.value || "";
-      renderMenuTable(state.currentItem?.menu_items || []);
+      try {
+        renderMenuTable(currentMenuItems());
+      } catch (e) {
+        setStatus(e.message, true);
+      }
     });
-
     loadList().catch(e => setStatus(e.message, true));
   </script>
 </body>
